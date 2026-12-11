@@ -234,6 +234,33 @@ combined into the shared signing/encryption key.
 
 ---
 
+## SelfMaker math module (v0.2.0)
+
+Additive, browser-safe ports of SelfMaker's core math are exported from the
+package root. They do not change any existing digest or API behavior.
+
+```typescript
+import {
+  quantumHash,          // canonical Jacobi quantum hasher (64-hex digest)
+  quantumHashDetailed,  // accumulator, final positions, derived parameters
+  GAMMA,                // first 16 Riemann zero ordinates
+  evaluateSpace4Point,  // Space 4 nested Riemann torus point
+  instantiateRiemannAnchors,
+  integrateSpace5Lorenz,// bounded Lorenz-63 continuation
+  TORUS_MAJOR_R,        // 4.0
+  TORUS_MINOR_R,        // 2.5
+} from 'clasp-photonic-pairing';
+
+quantumHash('payload'); // -> 64-character hex digest
+```
+
+The Space 4/5/6 modules satisfy
+`(sqrt(X²+Y²) - 4)² + Z² <= 2.5²` for every Riemann anchor, and the Jacobi
+hasher is byte-for-byte identical to `selfmaker/src/core/quantumHasher.ts`
+(no `node:crypto` / `Buffer` dependency — pure TypeScript SHA-256).
+
+---
+
 ## QuaNet baseline API
 
 ### Encrypted session

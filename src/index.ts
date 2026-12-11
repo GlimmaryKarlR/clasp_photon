@@ -89,6 +89,51 @@ export * from './session/quanetSession.js';
 
 export * from './util/bits.js';
 
+// --- SelfMaker math (additive, browser-safe) -----------------------------
+
+export {
+  PI,
+  LN2,
+  GAMMA,
+  N,
+  D,
+  DEFAULT_PASSKEY,
+  floor,
+  fsqrt,
+  fexp,
+  fsin,
+  fcos,
+  fatan,
+  fatan2,
+  mod2Pi,
+  fsinh,
+  derive,
+  jacobiInverse,
+  quantumHash,
+  quantumHashDetailed,
+} from './math/quantumHasher.js';
+export type {
+  DerivedParameters,
+  QuantumHashResult,
+} from './math/quantumHasher.js';
+
+export {
+  TORUS_MAJOR_R,
+  TORUS_MINOR_R,
+  LORENZ_SIGMA,
+  LORENZ_RHO,
+  LORENZ_BETA,
+  LORENZ_DT,
+  evaluateSpace4Point,
+  instantiateRiemannAnchors,
+  instantiateRiemannAnchor,
+  integrateSpace5Lorenz,
+} from './math/manifold.js';
+export type {
+  InstantiationPoint,
+  LorenzState,
+} from './math/manifold.js';
+
 // --- QuaNet message layer (quanta, XNOR fabric, URL-free channels) -----
 // Explicit exports avoid clashing with the framing layer's `fragmentMessage`.
 
