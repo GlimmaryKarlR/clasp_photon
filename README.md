@@ -409,6 +409,10 @@ frame bytes through `display` and `capture`.
 `src/optical/perspective.ts` and `src/optical/fec.ts` remain available as
 standalone geometry/FEC utilities, but they are not on the carrier path.
 
+### Why this is a random number generator
+
+**Why this is a random number generator.** The randomness does not come from the math — the Hilbert transform and SHA-256 are deterministic. It comes from the physical act of measuring light. Two frames captured ~33 ms apart can never be identical: photon shot noise, thermal sensor variance, rolling-shutter timing, and sub-pixel alignment make every pair unique. Those unpredictable differences become the input to the analyzer, which condenses them into a 256-bit digest. A one-bit change in one pixel flips roughly 63 of 64 hex characters, so a tiny physical difference produces a completely different number. The light supplies the entropy; the math extracts it. Firmware identity added in V2 binds the result to a machine but contributes no randomness of its own. This is a physical entropy source for key material, not a replacement for standard cryptography.
+
 ---
 
 ## ⚠️ Caveats
