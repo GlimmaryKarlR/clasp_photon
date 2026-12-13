@@ -170,8 +170,10 @@ async function pairDevices() {
   console.log('Photonic digest:', result.photonicDigest);
   console.log('Authentic:', result.isQuantumAuthentic);
 
-  // 5. Use result.photonicDigest as seed for your pairwise passkey
-  //    e.g. SHA-256(digest + peerId + sessionId)
+  // 5. Use result.photonicDigest as seed for your pairwise passkey.
+  //    V2 also mixes in a shared firmware digest from the desktop's
+  //    Clasp Kernel `FIRMWARE` command:
+  //    derivePasskeyFromDigestV2(digest, peerId, sessionId, firmwareDigest)
 }
 ```
 
@@ -210,6 +212,46 @@ Converts an `ImageBitmap` to a `number[][]` grayscale array (0–255) using stan
 ### Helper: `sha256Hex(data: Uint8Array)`
 
 Built-in FIPS 180-4 SHA-256 implementation. Used to condense the Hilbert accumulator into the final 256-bit digest.
+
+### Firmware-bound pairing (V2)
+
+V2 adds a third input to the light-derived digest: a **shared firmware identity**
+from the desktop's Clasp Kernel UEFI `FIRMWARE` command. Both peers must pass
+the same value, so the derived key is bound to both the physical capture and the
+machine.
+
+```typescript
+import {
+  capturePhotonicPasskeyV2,
+  derivePasskeyFromDigestV2,
+  firmwareDigest,
+} from 'clasp-photonic-pairing';
+
+// Desktop firmware identity — from the UEFI `FIRMWARE` command, or:
+const firmware = firmwareDigest('EDK II', 0x20240800);
+
+// Mobile side, after capturing two light frames:
+const pairing = await capturePhotonicPasskeyV2('peer-1', 'karl', 33.3, firmware);
+
+// Desktop side, with the digest received from the peer:
+const key = derivePasskeyFromDigestV2(
+  pairing.photonicDigest, 'peer-1', 'desktop-1', firmware,
+);
+```
+
+`mergePairingEntropy()` uses domain separation and 4-byte length prefixes for
+every field, so changing any field or field boundary changes the whole digest.
+`firmwareFromEnvironment()` reads `CLASP_FIRMWARE_VENDOR`,
+`CLASP_FIRMWARE_REVISION`, and `CLASP_FIRMWARE_DIGEST` when available.
+
+**Firmware is identity, not randomness.** It is mostly fixed and often visible
+to an attacker. The unpredictability of a V2 key still comes from the two
+sequential light captures; the firmware digest binds the result to a device.
+
+V1 `capturePhotonicPasskey` / `derivePasskeyFromDigest` are unchanged for
+existing enrollments. Apps consuming this package through a facade (for example
+`clasp_mobile/src/utils/claspPhotonV2.ts`) must upgrade their dependency to a
+version exporting the V2 helpers before using them.
 
 ### `EntropyCryptoPool` (desktop / Node — no camera)
 
@@ -394,7 +436,7 @@ The device must grant camera access (`navigator.mediaDevices.getUserMedia({ vide
 
 ### 3. Digest Uniqueness
 
-There is **no way to create an identical lighting scenario, ever**. Quantum mechanics governs photon emission and absorption at the sensor level; shot noise, thermal variance, and sub-pixel alignment ensure that two sequential photos will never produce identical digests.
+There is **no way to create an identical lighting scenario, ever**. Quantum mechanics governs photon emission and absorption at the sensor level; shot noise, thermal variance, and sub-pixel alignment ensure that two sequential photos will never produce identical digests. The randomness comes from the measurement, not from the hash. Firmware identity added in V2 binds the key to a machine but contributes no unpredictability.
 
 ### 4. SHA-256 Is Still Present
 
@@ -453,6 +495,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 - [x] Optical geometry/FEC utilities (homography/PnP/MIC, LDPC baseline)
 - [x] Photonic byte link over an abstract display/capture channel
 - [x] Sequential-photo lighting/sensor entropy comparison (legacy pairing path)
+- [x] Firmware-bound V2 pairing (shared UEFI firmware digest + light digest)
 - [x] Carrier abstraction: photonic byte link, SMS, loopback, multipath failover
 - [x] Fragmentation/reassembly preserving session state across carriers
 - [x] ML-KEM handshake and ChaCha20-Poly1305 session records

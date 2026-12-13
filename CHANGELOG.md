@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Added `firmwareDigest`, `firmwareFromEnvironment`, and `mergePairingEntropy`.
+- Added `capturePhotonicPasskeyV2` and `derivePasskeyFromDigestV2`: light-derived
+  digest merged with a shared firmware identity using domain separation and
+  length-prefixed fields.
+- Added `test/firmware.test.mjs`; full suite remains green (61 tests → 64).
+- V1 pairing functions and invite protocol are unchanged for compatibility.
+- Clasp Kernel UEFI app gains a `FIRMWARE` command exposing vendor, revision,
+  and canonical firmware identity digest.
+
 ## 0.2.0
 
 - Added browser-safe ports of SelfMaker's math core, exported from the package root:

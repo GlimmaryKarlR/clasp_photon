@@ -12,6 +12,11 @@ import {
   imageBitmapToGrayscaleArray,
   sha256Hex,
 } from './photonicQuantumAnalyzer.js';
+import {
+  firmwareFromEnvironment,
+  mergePairingEntropy,
+  type FirmwareIdentity,
+} from './firmwareEntropy.js';
 
 export interface PhotonicPairingResult {
   photonicDigest: string;
@@ -19,6 +24,9 @@ export interface PhotonicPairingResult {
   isQuantumAuthentic: boolean;
   hilbertChordalDistance: number;
   timestamp: number;
+  /** V2 only: shared firmware identity used in the merged derivation. */
+  firmwareDigest?: string;
+  mergedEntropyDigest?: string;
 }
 
 export interface PhotonicEnrollment {
@@ -98,4 +106,54 @@ export function verifyPhotonicPasskey(
   candidatePasskey: string
 ): boolean {
   return storedPasskey === candidatePasskey;
+}
+
+/**
+ * V2 pairing: light-derived digest + shared firmware identity.
+ *
+ * Both peers must supply the SAME firmwareDigest — typically the desktop's
+ * UEFI `FIRMWARE` digest. The firmware value binds the key to a machine; the
+ * unpredictable part still comes from the two sequential light captures.
+ * V1 functions above are kept for existing enrollments.
+ */
+export async function capturePhotonicPasskeyV2(
+  peerId: string,
+  currentUser: string,
+  deltaTMs = 33.3,
+  firmware?: FirmwareIdentity | string,
+  sessionId = '',
+): Promise<PhotonicPairingResult | null> {
+  const base = await capturePhotonicPasskey(peerId, currentUser, deltaTMs);
+  if (!base) return null;
+
+  const fw = typeof firmware === 'string'
+    ? firmware
+    : (firmware?.digest || firmwareFromEnvironment()?.digest);
+  if (!fw) {
+    console.warn('Photonic V2 requires a shared firmware digest');
+    return null;
+  }
+
+  const merged = mergePairingEntropy(
+    base.photonicDigest, fw, peerId, currentUser, sessionId,
+  );
+  return {
+    ...base,
+    derivedPasskey: merged,
+    firmwareDigest: fw,
+    mergedEntropyDigest: merged,
+  };
+}
+
+/** Desktop-side V2 derivation. Must use the same firmwareDigest as the peer. */
+export function derivePasskeyFromDigestV2(
+  photonicDigest: string,
+  peerId: string,
+  desktopId: string,
+  firmwareDigestHex: string,
+  sessionId = '',
+): string {
+  return mergePairingEntropy(
+    photonicDigest, firmwareDigestHex, peerId, desktopId, sessionId,
+  );
 }

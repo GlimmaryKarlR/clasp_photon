@@ -38,9 +38,17 @@ export {
 
 export {
   capturePhotonicPasskey,
+  capturePhotonicPasskeyV2,
   derivePasskeyFromDigest,
+  derivePasskeyFromDigestV2,
   verifyPhotonicPasskey,
 } from './photonicPairing.js';
+export {
+  firmwareDigest,
+  firmwareFromEnvironment,
+  mergePairingEntropy,
+} from './firmwareEntropy.js';
+export type { FirmwareIdentity } from './firmwareEntropy.js';
 export type {
   Complex,
   PhotonicAnalysisResult,
